@@ -246,5 +246,5 @@ div[data-graph='mermaid']:has(> .peek-loader) {
 }
 
 .markdown-alert > :not(.markdown-alert-title) {
-  margin-left: 2ch;
+  margin-left: 24px;
 }
