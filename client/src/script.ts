@@ -87,6 +87,25 @@ addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  markdownBody.addEventListener('click', (event) => {
+    const target = event.target as HTMLElement;
+    const anchor = target.closest('a');
+    if (!anchor) return;
+
+    const href = anchor.getAttribute('href');
+    if (!href || href.startsWith('#')) return;
+
+    event.preventDefault();
+    const url = new URL(anchor.href);
+    const isLocal = url.origin === window.location.origin || url.protocol === 'file:';
+
+    socket.send(JSON.stringify({
+      action: 'open-link',
+      href: anchor.href,
+      isLocal,
+    }));
+  });
+
   onload = () => {
     const item = sessionStorage.getItem('session');
     if (item) {

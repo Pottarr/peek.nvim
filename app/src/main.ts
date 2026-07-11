@@ -191,6 +191,39 @@ async function init(socket: WebSocket) {
       init(socket);
     };
 
+    socket.onmessage = async (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.action === 'open-link') {
+          const href = data.href;
+          if (data.isLocal) {
+            const urlObj = new URL(href);
+            let targetPath = decodeURIComponent(urlObj.pathname);
+            if (Deno.build.os === 'windows' && targetPath.startsWith('/')) {
+              targetPath = targetPath.slice(1);
+            }
+            try {
+              const stat = await Deno.stat(targetPath);
+              if (!stat.isDirectory) {
+                targetPath = dirname(targetPath);
+              }
+            } catch (_) {
+              try {
+                targetPath = dirname(targetPath);
+              } catch (_) {}
+            }
+            logger.info(`Opening local directory in file explorer: ${targetPath}`);
+            await open(targetPath);
+          } else {
+            logger.info(`Opening external URL: ${href}`);
+            await openBrowser(href, app);
+          }
+        }
+      } catch (err) {
+        logger.error(`Error handling socket message: ${err}`);
+      }
+    };
+
     socket.onclose = () => {
       if (app !== 'webview') {
         timeout = setTimeout(() => {
