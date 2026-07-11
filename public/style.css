@@ -79,6 +79,9 @@ body::-webkit-scrollbar-thumb {
 .peek-mermaid-container:has(svg) {
   height: auto !important;
 }
+.peek-mermaid-container svg {
+  line-height: normal;
+}
 div[data-graph='mermaid']:has(> .peek-loader) {
   position: relative;
   height: 100%;

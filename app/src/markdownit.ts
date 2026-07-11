@@ -101,16 +101,58 @@ md.renderer.rules.math_block_eqno = (() => {
 md.renderer.rules.fence = (() => {
   const fence = md.renderer.rules.fence!;
   const escapeHtml = md.utils.escapeHtml;
+  const chartTypes = [
+    'graph',
+    'flowchart',
+    'sequenceDiagram',
+    'gantt',
+    'classDiagram',
+    'stateDiagram',
+    'pie',
+    'journey',
+    'C4Context',
+    'erDiagram',
+    'requirementDiagram',
+    'gitGraph',
+    'mindmap',
+    'timeline',
+    'sankey',
+    'packet',
+    'kanban',
+    'block',
+    'architecture',
+    'xychart',
+  ];
+
   const regex = new RegExp(
-    /^(?<frontmatter>---[\s\S]+---)?\s*(?<content>(?<charttype>graph|flowchart|sequenceDiagram|gantt|classDiagram|stateDiagram|pie|journey|C4Context|erDiagram|requirementDiagram|gitGraph)[\s\S]+)/,
+    /^(?<frontmatter>---[\s\S]+---)?\s*(?<content>(?<charttype>graph|flowchart|sequenceDiagram|gantt|classDiagram|stateDiagram|pie|journey|C4Context|erDiagram|requirementDiagram|gitGraph|mindmap|timeline|sankey|packet|kanban|block|architecture|xychart)[\s\S]+)/,
   );
 
   return (tokens, idx, options, env, self) => {
     const token = tokens[idx];
     const content = token.content.trim();
+    const info = token.info.trim();
 
-    if (regex.test(content)) {
+    let isMermaid = false;
+    let definition = '';
+
+    if (info === 'mermaid') {
+      isMermaid = true;
+      definition = content;
+    } else if (chartTypes.includes(info)) {
+      isMermaid = true;
+      if (content.startsWith(info)) {
+        definition = content;
+      } else {
+        definition = `${info}\n${content}`;
+      }
+    } else if (regex.test(content)) {
+      isMermaid = true;
       const match = regex.exec(content);
+      definition = match?.groups?.content || '';
+    }
+
+    if (isMermaid) {
       return `
         <div
           class="peek-mermaid-container"
@@ -119,7 +161,7 @@ md.renderer.rules.fence = (() => {
           <div
             id="graph-mermaid-${env.genId(hashCode(content))}"
             data-graph="mermaid"
-            data-graph-definition="${escapeHtml(match?.groups?.content || '')}"
+            data-graph-definition="${escapeHtml(definition)}"
           >
             <div class="peek-loader"></div>
           </div>
