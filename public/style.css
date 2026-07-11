@@ -245,6 +245,6 @@ div[data-graph='mermaid']:has(> .peek-loader) {
   color: var(--color-danger-fg, #cf222e);
 }
 
-.markdown-alert {
+.markdown-alert > * {
   margin-left: 2ch;
 }
