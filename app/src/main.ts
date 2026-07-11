@@ -96,7 +96,7 @@ async function init(socket: WebSocket) {
   }
 
   async function openBrowser(targetUrl: string, app: any) {
-    if (app === 'browser') {
+    if (app === 'browser' || app === 'webview') {
       return await open(targetUrl);
     }
 
