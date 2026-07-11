@@ -1,5 +1,13 @@
 # peek.nvim
 
+> [!NOTE]
+> This is a custom fork of `toppair/peek.nvim` optimized specifically for my own workflow.
+
+### 🔄 Fork Enhancements
+- **Interactive Link Interception**: Clicking links in the preview window now behaves intelligently:
+  - **External Links**: (e.g. `https://github.com`) Open automatically in your default system browser.
+  - **Local Files**: Open the containing directory in your default file explorer, making it extremely easy to navigate local workspace notes.
+
 *Markdown preview plugin for [Neovim](https://github.com/neovim/neovim)*
 
 ![preview](media/peek.jpg)
