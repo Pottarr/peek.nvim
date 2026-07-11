@@ -176,3 +176,72 @@ div[data-graph='mermaid']:has(> .peek-loader) {
   color: var(--color-prettylights-syntax-markup-deleted-text);
   background-color: var(--color-prettylights-syntax-markup-deleted-bg);
 }
+
+/* GitHub Alerts styling */
+.markdown-alert {
+  padding: 8px 16px;
+  margin-bottom: 16px;
+  border-left: 0.25em solid var(--color-border-default, #d0d7de);
+  border-top-right-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.markdown-alert-title {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  margin-top: 0;
+  margin-bottom: 4px;
+}
+
+.markdown-alert-title svg.octicon {
+  margin-right: 8px;
+  fill: currentColor;
+}
+
+.markdown-alert-title svg.octicon {
+  display: inline-block;
+  overflow: visible;
+  vertical-align: text-bottom;
+}
+
+.markdown-alert.markdown-alert-note {
+  border-left-color: var(--color-accent-emphasis, #0969da);
+}
+.markdown-alert.markdown-alert-note .markdown-alert-title {
+  color: var(--color-accent-fg, #0969da);
+}
+
+.markdown-alert.markdown-alert-tip {
+  border-left-color: var(--color-success-emphasis, #1a7f37);
+}
+.markdown-alert.markdown-alert-tip .markdown-alert-title {
+  color: var(--color-success-fg, #1a7f37);
+}
+
+.markdown-alert.markdown-alert-important {
+  border-left-color: var(--color-done-emphasis, #8250df);
+}
+.markdown-alert.markdown-alert-important .markdown-alert-title {
+  color: var(--color-done-fg, #8250df);
+}
+
+.markdown-alert.markdown-alert-warning {
+  border-left-color: var(--color-attention-emphasis, #9a6700);
+}
+.markdown-alert.markdown-alert-warning .markdown-alert-title {
+  color: var(--color-attention-fg, #9a6700);
+}
+
+.markdown-alert.markdown-alert-caution {
+  border-left-color: var(--color-danger-emphasis, #cf222e);
+}
+.markdown-alert.markdown-alert-caution .markdown-alert-title {
+  color: var(--color-danger-fg, #cf222e);
+}
+
+.markdown-alert > :not(.markdown-alert-title) {
+  margin-left: 2ch;
+}

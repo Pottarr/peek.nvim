@@ -15,10 +15,13 @@ function init() {
   });
 }
 
-async function render(id: string, definition: string, container: Element) {
+async function render(id: string, definition: string) {
   try {
-    return (await mermaid.render(id, definition, container)).svg;
-  } catch { /**/ }
+    const res = await mermaid.render(id, definition);
+    return res.svg;
+  } catch (err) {
+    console.error('Mermaid render error:', err);
+  }
 }
 
 export default { init, render };

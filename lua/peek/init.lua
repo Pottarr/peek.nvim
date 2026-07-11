@@ -24,6 +24,7 @@ local function open(bufnr)
     augroup = nvim_del_augroup_by_id(augroup)
   end)
   app.base(vim.fn.fnamemodify(vim.uri_to_fname(vim.uri_from_bufnr(bufnr)), ':p:h'))
+  app.title(vim.fn.fnamemodify(vim.api.nvim_buf_get_name(bufnr), ':t'))
   app.show(get_buf_content(bufnr))
   app.scroll(line('.'))
 

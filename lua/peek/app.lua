@@ -81,6 +81,10 @@ function module.init(on_exit)
   module.base = function(path)
     chansend(channel, message({ 'base', path }))
   end
+
+  module.title = function(title)
+    chansend(channel, message({ 'title', title }))
+  end
 end
 
 module.stop = function()

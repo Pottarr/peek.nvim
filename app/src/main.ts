@@ -56,6 +56,13 @@ async function init(socket: WebSocket) {
           })));
           break;
         }
+        case 'title': {
+          socket.send(encoder.encode(JSON.stringify({
+            action,
+            title: decoder.decode((await generator.next()).value!),
+          })));
+          break;
+        }
         default: {
           break;
         }
@@ -69,49 +76,6 @@ async function init(socket: WebSocket) {
 (() => {
   const app = __args['app'] ? JSON.parse(__args['app']) : 'webview';
 
-  if (app === 'webview') {
-    const onListen: Deno.ServeOptions['onListen'] = ({ hostname, port }) => {
-      const serverUrl = `${hostname.replace('0.0.0.0', 'localhost')}:${port}`;
-      logger.info(`listening on ${serverUrl}`);
-      const webview = new Deno.Command('deno', {
-        cwd: dirname(fromFileUrl(Deno.mainModule)),
-        args: [
-          'run',
-          '--quiet',
-          '--allow-read',
-          '--allow-write',
-          '--allow-env',
-          '--allow-net',
-          '--allow-ffi',
-          '--unstable',
-          '--no-check',
-          'webview.js',
-          `--url=${new URL('index.html', Deno.mainModule).href}`,
-          `--theme=${__args['theme']}`,
-          `--serverUrl=${serverUrl}`,
-        ],
-        stdin: 'null',
-      });
-
-      webview.output().then((status) => {
-        logger.info(`webview closed, code: ${status.code}`);
-        Deno.exit();
-      });
-    };
-
-    Deno.serve({ port: 0, onListen }, (request) => {
-      const { socket, response } = Deno.upgradeWebSocket(request);
-
-      socket.onopen = () => {
-        init(socket);
-      };
-
-      return response;
-    });
-
-    return;
-  }
-
   async function findFile(url: string) {
     const path = new URL(url).pathname.replace(/^\//, '') || 'index.html';
 
@@ -122,14 +86,77 @@ async function init(socket: WebSocket) {
     }
   }
 
-  const onListen: Deno.ServeOptions['onListen'] = ({ hostname, port }) => {
+  function getContentType(pathname: string): string {
+    if (pathname.endsWith('.html') || pathname === '/') return 'text/html; charset=utf-8';
+    if (pathname.endsWith('.css')) return 'text/css; charset=utf-8';
+    if (pathname.endsWith('.js') || pathname.endsWith('.mjs')) return 'application/javascript; charset=utf-8';
+    if (pathname.endsWith('.woff2')) return 'font/woff2';
+    if (pathname.endsWith('.svg')) return 'image/svg+xml';
+    return 'application/octet-stream';
+  }
+
+  async function openBrowser(targetUrl: string, app: any) {
+    if (app === 'browser') {
+      return await open(targetUrl);
+    }
+
+    const appArray = [app].flat();
+    const cmdName = appArray[0];
+    let cmdArgs = appArray.slice(1);
+    const hasEquals = cmdArgs.some((arg) => arg.endsWith('='));
+
+    if (hasEquals) {
+      cmdArgs = cmdArgs.map((arg) => arg.endsWith('=') ? arg + targetUrl : arg);
+      const process = new Deno.Command(cmdName, {
+        args: cmdArgs,
+        stdin: 'null',
+        stdout: 'null',
+        stderr: 'null',
+      });
+      process.spawn();
+      return;
+    }
+
+    return await open(targetUrl, { app });
+  }
+
+  const onListenWebview: Deno.ServeOptions['onListen'] = ({ hostname, port }) => {
+    const serverUrl = `${hostname.replace('0.0.0.0', 'localhost')}:${port}`;
+    logger.info(`listening on ${serverUrl}`);
+    const webview = new Deno.Command('deno', {
+      cwd: dirname(fromFileUrl(Deno.mainModule)),
+      args: [
+        'run',
+        '--quiet',
+        '--allow-read',
+        '--allow-write',
+        '--allow-env',
+        '--allow-net',
+        '--allow-ffi',
+        '--unstable',
+        '--no-check',
+        'webview.js',
+        `--url=http://${serverUrl}/`,
+        `--theme=${__args['theme']}`,
+        `--serverUrl=${serverUrl}`,
+      ],
+      stdin: 'null',
+    });
+
+    webview.output().then((status) => {
+      logger.info(`webview closed, code: ${status.code}`);
+      Deno.exit();
+    });
+  };
+
+  const onListenBrowser: Deno.ServeOptions['onListen'] = ({ hostname, port }) => {
     const serverUrl = `${hostname.replace('0.0.0.0', 'localhost')}:${port}`;
     logger.info(`listening on ${serverUrl}`);
     const url = new URL(`http://${serverUrl}`);
     const searchParams = new URLSearchParams({ theme: __args.theme });
     url.search = searchParams.toString();
 
-    open(url.href, { app: app !== 'browser' && app })
+    openBrowser(url.href, app)
       .catch((e) => {
         Deno.stderr.writeSync(new TextEncoder().encode(`${[app].flat().join(' ')}: ${e.message}`));
         Deno.exit();
@@ -138,12 +165,22 @@ async function init(socket: WebSocket) {
 
   let timeout: number;
 
-  Deno.serve({ port: 0, onListen }, async (request) => {
+  Deno.serve({
+    port: 0,
+    onListen: app === 'webview' ? onListenWebview : onListenBrowser,
+  }, async (request) => {
     const upgrade = request.headers.get('upgrade') || '';
 
-    if (upgrade.toLowerCase() != 'websocket') {
+    if (upgrade.toLowerCase() !== 'websocket') {
       const file = await findFile(request.url);
-      return new Response(file?.readable || 'Not Found', { status: file ? 200 : 404 });
+      if (!file) return new Response('Not Found', { status: 404 });
+      const pathname = new URL(request.url).pathname;
+      return new Response(file.readable, {
+        status: 200,
+        headers: {
+          'content-type': getContentType(pathname),
+        },
+      });
     }
 
     clearTimeout(timeout);
@@ -155,9 +192,11 @@ async function init(socket: WebSocket) {
     };
 
     socket.onclose = () => {
-      timeout = setTimeout(() => {
-        Deno.exit();
-      }, 2000);
+      if (app !== 'webview') {
+        timeout = setTimeout(() => {
+          Deno.exit();
+        }, 2000);
+      }
     };
 
     return response;

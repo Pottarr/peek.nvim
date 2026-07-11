@@ -92,6 +92,7 @@ addEventListener('DOMContentLoaded', () => {
     if (item) {
       const session = JSON.parse(item);
       base.href = session.base;
+      if (session.title) document.title = session.title;
       onPreview({ html: session.html, lcount: session.lcount });
       onScroll({ line: session.line });
     }
@@ -105,6 +106,7 @@ addEventListener('DOMContentLoaded', () => {
         html: markdownBody.innerHTML,
         lcount: source?.lcount,
         line: scroll?.line,
+        title: document.title,
       }),
     );
   };
@@ -134,6 +136,9 @@ addEventListener('DOMContentLoaded', () => {
       case 'base':
         base.href = data.base;
         break;
+      case 'title':
+        document.title = data.title;
+        break;
       default:
         break;
     }
@@ -150,16 +155,17 @@ addEventListener('DOMContentLoaded', () => {
           const svg = await mermaid.render(
             `${el.id}-svg`,
             el.getAttribute('data-graph-definition')!,
-            el,
           );
 
           if (svg) {
-            const svgElement = parser.parseFromString(svg, 'text/html').body;
-            el.appendChild(svgElement);
-            el.parentElement?.style.setProperty(
-              'height',
-              window.getComputedStyle(svgElement).getPropertyValue('height'),
-            );
+            el.innerHTML = svg;
+            const svgElement = el.firstElementChild as HTMLElement;
+            if (svgElement) {
+              el.parentElement?.style.setProperty(
+                'height',
+                window.getComputedStyle(svgElement).getPropertyValue('height'),
+              );
+            }
           }
         }
 
