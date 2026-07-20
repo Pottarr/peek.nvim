@@ -202,11 +202,6 @@ export function render(markdown: string) {
         frontMatterHtml = `
           <div class="front-matter" style="margin-bottom: 24px;">
             <table style="width: 100%; border-collapse: collapse; border: 1px solid var(--color-border-default, #d0d7de);">
-              <thead>
-                <tr style="background-color: var(--color-canvas-subtle, #f6f8fa);">
-                  <th colspan="2" style="padding: 8px 12px; border: 1px solid var(--color-border-default, #d0d7de); text-align: left; font-size: 14px; font-weight: 600; color: var(--color-fg-muted, #57606a);">Front Matter Metadata</th>
-                </tr>
-              </thead>
               <tbody>
                 ${rows}
               </tbody>
