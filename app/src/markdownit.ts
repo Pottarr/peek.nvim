@@ -9,6 +9,7 @@ import { default as MarkdownItTaskLists } from 'https://esm.sh/markdown-it-task-
 import { default as MarkdownItTexmath } from 'https://esm.sh/markdown-it-texmath@1.0.0';
 import Katex from 'https://esm.sh/katex@0.16.9';
 import MarkdownItGitHubAlerts from 'https://esm.sh/markdown-it-github-alerts@1.0.1';
+import { parse as parseYaml } from 'https://deno.land/std@0.217.0/yaml/parse.ts';
 
 const __args = parseArgs(Deno.args);
 
@@ -174,7 +175,57 @@ md.renderer.rules.fence = (() => {
 })();
 
 export function render(markdown: string) {
-  const tokens = md.parse(markdown, {});
+  let markdownContent = markdown;
+  let frontMatterHtml = '';
+
+  const frontMatterRegex = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+  const match = markdown.match(frontMatterRegex);
+  if (match) {
+    const yamlText = match[1];
+    markdownContent = markdown.slice(match[0].length);
+    try {
+      const parsed = parseYaml(yamlText);
+      if (parsed && typeof parsed === 'object' && Object.keys(parsed).length > 0) {
+        const escapeHtml = md.utils.escapeHtml;
+        const rows = Object.entries(parsed)
+          .map(([key, val]) => {
+            const displayVal = typeof val === 'object' ? JSON.stringify(val) : String(val);
+            return `
+              <tr>
+                <td style="padding: 6px 12px; font-weight: 600; font-family: monospace; border: 1px solid var(--color-border-default, #d0d7de); background-color: var(--color-canvas-subtle, #f6f8fa);">${escapeHtml(key)}</td>
+                <td style="padding: 6px 12px; border: 1px solid var(--color-border-default, #d0d7de);">${escapeHtml(displayVal)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        frontMatterHtml = `
+          <div class="front-matter" style="margin-bottom: 24px;">
+            <table style="width: 100%; border-collapse: collapse; border: 1px solid var(--color-border-default, #d0d7de);">
+              <thead>
+                <tr style="background-color: var(--color-canvas-subtle, #f6f8fa);">
+                  <th colspan="2" style="padding: 8px 12px; border: 1px solid var(--color-border-default, #d0d7de); text-align: left; font-size: 14px; font-weight: 600; color: var(--color-fg-muted, #57606a);">Front Matter Metadata</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    } catch (e) {
+      console.error('Failed to parse front matter:', e);
+      frontMatterHtml = `
+        <div class="front-matter-error" style="margin-bottom: 24px; padding: 12px; border: 1px solid var(--color-danger-border, #f85149); border-radius: 6px; background-color: var(--color-danger-subtle, #ffebe9); color: var(--color-danger-fg, #cf222e);">
+          <strong style="display: block; margin-bottom: 4px;">Failed to parse Front Matter YAML:</strong>
+          <pre style="margin: 0; font-family: monospace; font-size: 12px; overflow-x: auto;">${md.utils.escapeHtml(yamlText)}</pre>
+        </div>
+      `;
+    }
+  }
+
+  const tokens = md.parse(markdownContent, {});
 
   tokens.forEach((token) => {
     if (token.map && token.level === 0) {
@@ -182,5 +233,6 @@ export function render(markdown: string) {
     }
   });
 
-  return md.renderer.render(tokens, md.options, { genId: uniqueIdGen() });
+  const renderedHtml = md.renderer.render(tokens, md.options, { genId: uniqueIdGen() });
+  return frontMatterHtml + renderedHtml;
 }
