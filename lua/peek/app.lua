@@ -38,10 +38,8 @@ function module.setup()
   end
 
   cmd = vim.list_extend({
-    'deno',
-    'task',
-    '--quiet',
-    'run',
+    'bun',
+    '../../app/src/main.ts',
   }, args)
 end
 
