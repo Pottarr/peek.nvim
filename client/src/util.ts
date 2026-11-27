@@ -10,6 +10,11 @@ export function findLast<T>(array: Array<T> | undefined, predicate: (item: T) =>
   return array?.slice().reverse().find(predicate);
 }
 
+// Overlapping pairs, keeping the trailing single item: [a, b, c] -> [[a, b], [b, c], [c]].
+export function pairs<T>(array: Array<T>) {
+  return array.map((_, i) => array.slice(i, i + 2));
+}
+
 interface Config {
   theme?: string;
   serverUrl?: string;

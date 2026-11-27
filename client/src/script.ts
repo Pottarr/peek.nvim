@@ -1,7 +1,5 @@
-import { debounce, findLast, getInjectConfig } from './util.ts';
-import { slidingWindows } from 'https://deno.land/std@0.217.0/collections/sliding_windows.ts';
-// @deno-types="https://raw.githubusercontent.com/patrick-steele-idem/morphdom/master/index.d.ts"
-import morphdom from 'https://esm.sh/morphdom@2.7.2?no-dts';
+import { debounce, findLast, getInjectConfig, pairs } from './util.ts';
+import morphdom from 'morphdom';
 import mermaid from './mermaid.ts';
 
 const window = globalThis;
@@ -228,10 +226,7 @@ addEventListener('DOMContentLoaded', () => {
     };
 
     const mutationObserver = new MutationObserver(() => {
-      blocks = slidingWindows(Array.from(document.querySelectorAll('[data-line-begin]')), 2, {
-        step: 1,
-        partial: true,
-      });
+      blocks = pairs(Array.from(document.querySelectorAll<HTMLElement>('[data-line-begin]')));
     });
 
     const resizeObserver = new ResizeObserver(() => {

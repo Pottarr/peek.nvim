@@ -1,15 +1,13 @@
-import { bundle } from 'https://deno.land/x/emit@0.38.1/mod.ts';
+import { readdirSync, statSync } from 'node:fs';
 
-const DEBUG = Deno.env.get('DEBUG');
-const { compilerOptions, imports } = JSON.parse(Deno.readTextFileSync('deno.json'));
-const bundleOptions = { compilerOptions, importMap: { imports } };
+const DEBUG = process.env.DEBUG;
 
 function logPublicContent() {
   console.table(
-    Array.from(Deno.readDirSync('public')).reduce((table, entry) => {
-      const { size, mtime } = Deno.statSync('public/' + entry.name);
+    readdirSync('public').reduce((table, name) => {
+      const { size, mtime } = statSync('public/' + name);
 
-      table[entry.name] = {
+      table[name] = {
         size,
         modified: new Date(mtime).toLocaleTimeString('en-GB', {
           day: '2-digit',
@@ -24,48 +22,46 @@ function logPublicContent() {
       };
 
       return table;
-    }, {}),
+    }, {} as Record<string, { size: number; modified: string }>),
   );
 }
 
-async function emit(src, out) {
-  return Deno.writeTextFile(out, (await bundle(src, bundleOptions)).code);
+async function bundleClient() {
+  const result = await Bun.build({
+    entrypoints: ['client/src/script.ts'],
+    outdir: 'public',
+    target: 'browser',
+    naming: 'script.bundle.js',
+  });
+
+  if (!result.success) {
+    throw new AggregateError(result.logs, 'Failed to bundle client/src/script.ts');
+  }
 }
 
-async function download(src, out, transform = (uint8array) => uint8array) {
-  Deno.mkdirSync(out.split('/').slice(0, -1).join('/'), { recursive: true });
+// Bun.write creates missing parent directories (public/fonts).
+async function download(src: string, out: string, transform?: (text: string) => string) {
   const res = await fetch(src);
   if (!res.ok) {
     throw new Error(`Failed to fetch ${src}. ${res.status} ${res.statusText}`);
   }
-  Deno.writeFileSync(out, transform(new Uint8Array(await res.arrayBuffer())));
+  await Bun.write(out, transform ? transform(await res.text()) : await res.arrayBuffer());
 }
 
 if (DEBUG) {
   logPublicContent();
-
-  new Deno.Command('git', {
-    args: ['branch', '--all'],
-  }).spawn();
 }
 
 const result = await Promise.allSettled([
-  emit('app/src/main.ts', 'public/main.bundle.js'),
-
-  emit('app/src/webview.ts', 'public/webview.js'),
-
-  emit('client/src/script.ts', 'public/script.bundle.js'),
+  bundleClient(),
 
   download(
     'https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.5.1/github-markdown.min.css',
     'public/github-markdown.min.css',
-    (uint8array) => {
-      return new TextEncoder().encode(
-        new TextDecoder().decode(uint8array)
-          .replace('@media (prefers-color-scheme:dark)', '[data-theme=dark]')
-          .replace('@media (prefers-color-scheme:light)', '[data-theme=light]'),
-      );
-    },
+    (css) =>
+      css
+        .replace('@media (prefers-color-scheme:dark)', '[data-theme=dark]')
+        .replace('@media (prefers-color-scheme:light)', '[data-theme=light]'),
   ),
 
   download(
@@ -107,10 +103,14 @@ const result = await Promise.allSettled([
   ),
 ]);
 
-result.forEach((res) => {
-  if (res.status === 'rejected') console.error(res.reason);
-});
+const failures = result.filter((res) => res.status === 'rejected');
+failures.forEach((res) => console.error(res.reason));
 
 if (DEBUG) {
   logPublicContent();
+}
+
+// Fail the build (and lazy.nvim's build step) instead of leaving public/ half-populated.
+if (failures.length > 0) {
+  process.exit(1);
 }

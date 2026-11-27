@@ -1,7 +1,10 @@
-import Mermaid from 'https://cdn.skypack.dev/@types/mermaid?dts';
 import { getInjectConfig } from './util.ts';
 
-declare const mermaid: typeof Mermaid;
+// mermaid is loaded globally by a <script> tag in index.html; only these two calls are used.
+declare const mermaid: {
+  initialize(config: object): void;
+  render(id: string, definition: string): Promise<{ svg: string }>;
+};
 
 function init() {
   const peek = getInjectConfig();
