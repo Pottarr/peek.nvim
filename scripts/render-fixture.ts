@@ -2,15 +2,8 @@
 // Usage: bun scripts/render-fixture.ts <file.md> [--syntax]
 import { render } from '../app/src/markdownit.ts';
 
-// deno-lint-ignore no-explicit-any
-const runtime = globalThis as any;
-const argv: string[] = runtime.Deno ? runtime.Deno.args : runtime.process.argv.slice(2);
-const file = argv.find((arg) => !arg.startsWith('--'));
+const file = Bun.argv.slice(2).find((arg) => !arg.startsWith('--'));
 
 if (!file) throw new Error('usage: render-fixture <file.md> [--syntax]');
 
-const content: string = runtime.Deno
-  ? await runtime.Deno.readTextFile(file)
-  : await runtime.Bun.file(file).text();
-
-console.log(render(content));
+console.log(render(await Bun.file(file).text()));

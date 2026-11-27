@@ -1,7 +1,7 @@
-import { Webview } from 'https://deno.land/x/webview@0.7.6/mod.ts';
-import { parseArgs } from 'https://deno.land/std@0.217.0/cli/parse_args.ts';
+import { Webview } from 'webview-bun';
+import args from './args.ts';
 
-const { url, theme, serverUrl } = parseArgs(Deno.args);
+const { url, theme, serverUrl } = args;
 
 const webview = new Webview();
 
@@ -13,7 +13,7 @@ webview.init(`
   window.peek.serverUrl = "${serverUrl}"
 `);
 
-webview.navigate(url);
+webview.navigate(url!);
 webview.run();
 
-Deno.exit();
+process.exit();
