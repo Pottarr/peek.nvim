@@ -4,3 +4,4 @@ public/*
 .luarc.json
 peek.log
 deno.lock
+node_modules/
