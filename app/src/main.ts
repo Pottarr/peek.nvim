@@ -22,8 +22,10 @@ const app: string | string[] = args.app ? JSON.parse(args.app) : 'webview';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
+const MAX_EXTRA_WINDOWS = 10;
+
 const sockets = new Set<ServerWebSocket<undefined>>();
-const windows = new Set<Subprocess>();
+const windows = new Map<Subprocess, 'main' | 'extra'>();
 
 // Latest message per action. Replayed to every socket that connects, so a page that
 // reloads or navigates back to the preview gets the current content and position.
@@ -36,8 +38,20 @@ function broadcast(action: string, payload: Record<string, unknown>) {
 }
 
 function shutdown() {
-  for (const child of windows) child.kill();
+  for (const child of windows.keys()) child.kill();
   process.exit();
+}
+
+async function readLines(stream: ReadableStream<Uint8Array>, onLine: (line: string) => void) {
+  const streamDecoder = new TextDecoder();
+  let pending = '';
+
+  for await (const chunk of stream) {
+    pending += streamDecoder.decode(chunk, { stream: true });
+    const lines = pending.split('\n');
+    pending = lines.pop()!;
+    lines.forEach(onLine);
+  }
 }
 
 async function readStdin() {
@@ -202,12 +216,22 @@ function spawnWindow(url: string, role: 'main' | 'extra') {
     `--role=${role}`,
   ], {
     stdin: 'ignore',
-    stdout: 'ignore',
+    // One JSON request per line, see webview.ts.
+    stdout: 'pipe',
     // Never let GTK warnings reach Neovim: app.lua treats any stderr as a fatal error.
     stderr: 'pipe',
   });
 
-  windows.add(child);
+  windows.set(child, role);
+
+  readLines(child.stdout, (line) => {
+    try {
+      const data = JSON.parse(line);
+      if (data.action === 'open-window') requestWindow(String(data.url));
+    } catch {
+      logger.error(`Unexpected webview output: ${line}`);
+    }
+  });
 
   new Response(child.stderr).text().then((text) => {
     if (text.trim()) logger.info(`webview stderr: ${text.trim()}`);
@@ -215,9 +239,36 @@ function spawnWindow(url: string, role: 'main' | 'extra') {
 
   child.exited.then((code) => {
     windows.delete(child);
-    logger.info(`webview closed, code: ${code}`);
+    logger.info(`${role} webview closed, code: ${code}`);
     if (role === 'main') shutdown();
   });
+}
+
+let lastRequest = { url: '', at: 0 };
+
+// Any site loaded in a window can call peekOpenWindow, so only open http(s) URLs,
+// cap the number of link windows, and drop a repeat of the same URL within 500 ms.
+function requestWindow(href: string) {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  const extras = [...windows.values()].filter((role) => role === 'extra').length;
+  if (extras >= MAX_EXTRA_WINDOWS) {
+    logger.info(`Not opening ${url.href}: ${MAX_EXTRA_WINDOWS} link windows already open`);
+    return;
+  }
+
+  const now = Date.now();
+  if (url.href === lastRequest.url && now - lastRequest.at < 500) return;
+  lastRequest = { url: url.href, at: now };
+
+  logger.info(`Opening link window: ${url.href}`);
+  spawnWindow(url.href, 'extra');
 }
 
 if (app === 'webview') {

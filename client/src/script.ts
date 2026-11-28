@@ -85,23 +85,50 @@ addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  markdownBody.addEventListener('click', (event) => {
-    const target = event.target as HTMLElement;
-    const anchor = target.closest('a');
-    if (!anchor) return;
+  function onLinkClick(event: MouseEvent) {
+    // Primary and middle button only, so right-click still shows the context menu.
+    if (event.button !== 0 && event.button !== 1) return;
 
-    const href = anchor.getAttribute('href');
-    if (!href || href.startsWith('#')) return;
+    const anchor = (event.target as HTMLElement).closest('a');
+    const href = anchor?.getAttribute('href');
+    if (!anchor || !href) return;
 
     event.preventDefault();
-    const url = new URL(anchor.href);
-    const isLocal = url.origin === window.location.origin || url.protocol === 'file:';
 
-    socket.send(JSON.stringify({
-      action: 'open-link',
-      href: anchor.href,
-      isLocal,
-    }));
+    // Scroll without touching location: <base> points at the buffer's directory,
+    // so a real #id navigation would load a different page.
+    if (href.startsWith('#')) {
+      document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView();
+      return;
+    }
+
+    const url = new URL(anchor.href);
+    const newWindow = event.ctrlKey || event.metaKey || event.button === 1 ||
+      (anchor.target !== '' && !['_self', '_top', '_parent'].includes(anchor.target));
+
+    if (url.origin === window.location.origin || url.protocol === 'file:') {
+      socket.send(JSON.stringify({ action: 'open-link', href: url.href, isLocal: true }));
+    } else if (url.protocol === 'http:' || url.protocol === 'https:') {
+      if (peek.ctx !== 'webview') {
+        // Navigating the browser tab away would stop the server two seconds later.
+        window.open(url.href, '_blank', 'noopener');
+      } else if (newWindow) {
+        Reflect.get(window, 'peekOpenWindow')(url.href);
+      } else {
+        location.href = url.href;
+      }
+    } else {
+      socket.send(JSON.stringify({ action: 'open-link', href: url.href, isLocal: false }));
+    }
+  }
+
+  markdownBody.addEventListener('click', onLinkClick);
+  markdownBody.addEventListener('auxclick', onLinkClick);
+
+  // Coming back from another page via the WebKit page cache leaves a dead socket; reload
+  // so the session restore below runs and the server replays the current state.
+  addEventListener('pageshow', (event) => {
+    if (event.persisted) location.reload();
   });
 
   onload = () => {

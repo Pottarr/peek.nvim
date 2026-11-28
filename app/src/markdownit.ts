@@ -40,19 +40,6 @@ const md = new MarkdownIt('default', {
   })
   .use(MarkdownItGitHubAlerts);
 
-md.renderer.rules.link_open = (tokens, idx, options) => {
-  const token = tokens[idx];
-  const href = token.attrGet('href');
-
-  if (href && href.startsWith('#')) {
-    token.attrSet('onclick', `location.hash='${href}'`);
-  }
-
-  token.attrSet('href', 'javascript:return');
-
-  return md.renderer.renderToken(tokens, idx, options);
-};
-
 md.renderer.rules.heading_open = (tokens, idx, options) => {
   tokens[idx].attrSet(
     'id',
