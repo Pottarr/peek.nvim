@@ -10,7 +10,7 @@ draft: false
 
 # Kitchen sink
 
-Every rendering feature peek.nvim supports, used to check that the Deno and Bun builds render the same.
+Every rendering feature peek.nvim supports, used to catch unintended rendering changes.
 
 ## Text and typography
 

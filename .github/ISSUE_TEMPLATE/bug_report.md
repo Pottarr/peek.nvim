@@ -24,7 +24,7 @@ If applicable, add screenshots to help explain your problem.
  - `nvim --version`:
 ```
 ```
- - `deno --version`:
+ - `bun --version`:
 ```
 ```
  - plugin setup:
