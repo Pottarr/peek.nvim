@@ -43,13 +43,38 @@ function module.setup()
   }, args)
 end
 
+local function on_request(line)
+  local ok, request = pcall(vim.json.decode, line)
+  if not ok or type(request) ~= 'table' then
+    return
+  end
+
+  if request.action == 'open-file' and type(request.path) == 'string' then
+    -- Jumps to the window if the file is already open, otherwise opens a new tab.
+    local ok_cmd, err = pcall(vim.cmd, 'tab drop ' .. vim.fn.fnameescape(request.path))
+    if not ok_cmd then
+      vim.api.nvim_notify('Peek: ' .. err, vim.log.levels.ERROR, {})
+    end
+  end
+end
+
 function module.init(on_exit)
   if channel then
     return
   end
 
+  local pending = ''
+
   channel = vim.fn.jobstart(cmd, {
     cwd = cwd,
+    -- One JSON request per line. The last item is a partial line, or '' when complete.
+    on_stdout = function(_, data)
+      data[1] = pending .. data[1]
+      pending = table.remove(data)
+      for _, line in ipairs(data) do
+        on_request(line)
+      end
+    end,
     stderr_buffered = true,
     on_stderr = function(_, err)
       vim.fn.jobstop(channel)

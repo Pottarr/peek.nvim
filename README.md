@@ -8,7 +8,7 @@
 - **Links open inside the preview**:
   - **Web links**: a click opens the page in the preview window. Use `Alt+←` to come back. `Ctrl`+click or middle-click opens the page in a separate `Peek link` window.
   - **Heading links** (`#section`): scroll the preview.
-  - **Local files**: open the containing directory in your default file explorer, making it extremely easy to navigate local workspace notes.
+  - **Local files**: open in a new Neovim tab, or jump to the file if it's already open, making it extremely easy to navigate local workspace notes. Directories open in Neovim's file explorer (netrw, oil, …). Binary files such as images open in their default app.
   - **Other links** (e.g. `mailto:`): open with your system's default handler.
   - With a browser `app`, web links open in a new browser tab.
 - **YAML Front-Matter Support**: Parses and renders YAML front-matter syntax metadata inside a neat, Github-styled table at the top of the markdown preview.

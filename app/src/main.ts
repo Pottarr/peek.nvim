@@ -1,6 +1,6 @@
 import { writeSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { dirname, join, normalize } from 'node:path';
+import { join, normalize } from 'node:path';
 import type { ServerWebSocket, Subprocess } from 'bun';
 import open from 'open';
 import args from './args.ts';
@@ -132,6 +132,17 @@ async function openBrowser(targetUrl: string, app: string | string[]) {
   await open(targetUrl, { app: { name, arguments: cmdArgs } });
 }
 
+// Same test as git: a NUL byte in the first 8000 bytes. Directories and missing files
+// count as text, so Neovim opens them (a directory buffer, or a new file).
+async function isBinary(path: string) {
+  try {
+    if ((await stat(path)).isDirectory()) return false;
+    return (await Bun.file(path).slice(0, 8000).bytes()).includes(0);
+  } catch {
+    return false;
+  }
+}
+
 async function onMessage(raw: string) {
   try {
     const data = JSON.parse(raw);
@@ -143,15 +154,14 @@ async function onMessage(raw: string) {
       if (isWindows && targetPath.startsWith('/')) {
         targetPath = targetPath.slice(1);
       }
-      try {
-        if (!(await stat(targetPath)).isDirectory()) {
-          targetPath = dirname(targetPath);
-        }
-      } catch {
-        targetPath = dirname(targetPath);
+      if (await isBinary(targetPath)) {
+        logger.info(`Opening local file with default app: ${targetPath}`);
+        await open(targetPath);
+      } else {
+        logger.info(`Opening local path in Neovim: ${targetPath}`);
+        // One JSON request per line, read by app.lua.
+        writeSync(1, JSON.stringify({ action: 'open-file', path: targetPath }) + '\n');
       }
-      logger.info(`Opening local directory in file explorer: ${targetPath}`);
-      await open(targetPath);
     } else {
       logger.info(`Opening external URL: ${href}`);
       await openBrowser(href, app);
