@@ -4,9 +4,13 @@
 > This is a custom fork of `toppair/peek.nvim` optimized specifically for my own workflow.
 
 ### 🔄 Fork Enhancements
-- **Interactive Link Interception**: Clicking links in the preview window now behaves intelligently:
-  - **External Links**: (e.g. `https://github.com`) Open automatically in your default system browser.
-  - **Local Files**: Open the containing directory in your default file explorer, making it extremely easy to navigate local workspace notes.
+- **Runs on [Bun](https://bun.sh)** instead of Deno, whose runtime development ends in 2027. All dependencies are pinned npm packages.
+- **Links open inside the preview**:
+  - **Web links**: a click opens the page in the preview window. Use `Alt+←` to come back. `Ctrl`+click or middle-click opens the page in a separate `Peek link` window.
+  - **Heading links** (`#section`): scroll the preview.
+  - **Local files**: open in a new Neovim tab, or jump to the file if it's already open, making it extremely easy to navigate local workspace notes. Directories open in Neovim's file explorer (netrw, oil, …). Binary files such as images open in their default app.
+  - **Other links** (e.g. `mailto:`): open with your system's default handler.
+  - With a browser `app`, web links open in a new browser tab.
 - **YAML Front-Matter Support**: Parses and renders YAML front-matter syntax metadata inside a neat, Github-styled table at the top of the markdown preview.
 
 *Markdown preview plugin for [Neovim](https://github.com/neovim/neovim)*
@@ -23,7 +27,11 @@
 
 ### :battery: Requirements
 
-- [Deno](https://deno.land)
+- [Bun](https://bun.sh) 1.4 or newer
+- Linux, for the default webview window: GTK 4 and WebKitGTK 6.0
+  - Fedora: `sudo dnf install gtk4 webkitgtk6.0`
+  - Debian/Ubuntu: `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4`
+  - Arch: `sudo pacman -S gtk4 webkitgtk-6.0`
 
 ### :electric_plug: Installation
 
@@ -31,9 +39,9 @@
 
 ```lua
 {
-    "toppair/peek.nvim",
+    "Pottarr/peek.nvim",
     event = { "VeryLazy" },
-    build = "deno task --quiet build:fast",
+    build = "bun run build",
     config = function()
         require("peek").setup()
         vim.api.nvim_create_user_command("PeekOpen", require("peek").open, {})
@@ -72,7 +80,7 @@ require('peek').setup({
 
 ### :paperclip: `app` option
 
-Preview opens in a [webview](https://github.com/webview/webview_deno) window by default.
+Preview opens in a [webview](https://github.com/tr1ckydev/webview-bun) window by default.
 You can set this option to `'browser'` (will use your default browser as previewer) or
 specify browser along with arguments:
 
@@ -108,9 +116,19 @@ The following keybinds are active when preview window is focused:
 | g | scroll to top           |
 | G | scroll to bottom        |
 
+In the webview, these also work on any page you've navigated to from a link:
+
+| key ||
+|-|-|
+| Alt+← / mouse back    | back                                         |
+| Alt+→ / mouse forward | forward                                      |
+| Alt+Home              | back to the preview (main window only)       |
+| Ctrl+click / middle-click | open the link in a new `Peek link` window |
+
 ### :mag: Preview window
 
 Use your window manager to set preview window properties. Window title is `Peek preview`.
+Windows opened from links are titled `Peek link`, so rules matching `^Peek preview$` don't apply to them.
 
 **[i3wm](https://i3wm.org/) examples:**
 

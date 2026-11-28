@@ -111,6 +111,11 @@ module.open = ensure_init(function()
     return vim.api.nvim_notify('Not a supported filetype: ' .. table.concat(filetype, ', '), vim.log.levels.WARN, {})
   end
 
+  if vim.fn.executable('bun') == 0 then
+    ---@diagnostic disable-next-line: param-type-mismatch
+    return vim.api.nvim_notify('Peek: `bun` not found in PATH', vim.log.levels.ERROR, {})
+  end
+
   open(bufnr)
 end)
 

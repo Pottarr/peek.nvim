@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext"],
+    "types": ["bun"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "esModuleInterop": true
+  },
+  "include": ["app/src", "scripts"],
+  // webview-bun ships raw .ts that fails strict checks, and skipLibCheck only covers
+  // .d.ts files. webview.ts is spawned as its own process, so nothing else imports it.
+  "exclude": ["app/src/webview.ts"]
+}

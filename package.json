@@ -1,0 +1,32 @@
+{
+  "name": "peek.nvim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun install --frozen-lockfile && bun scripts/build.ts",
+    "build:debug": "DEBUG=true bun run build",
+    "start": "bun run build && bun app/src/main.ts --syntax",
+    "dev": "PEEK_ENV=development bun app/src/main.ts",
+    "check": "tsc --noEmit -p . && tsc --noEmit -p client"
+  },
+  "dependencies": {
+    "highlight.js": "11.9.0",
+    "js-yaml": "4.1.0",
+    "katex": "0.16.9",
+    "markdown-it": "14.0.0",
+    "markdown-it-emoji": "3.0.0",
+    "markdown-it-footnote": "4.0.0",
+    "markdown-it-github-alerts": "1.0.1",
+    "markdown-it-task-lists": "2.1.1",
+    "markdown-it-texmath": "1.0.0",
+    "morphdom": "2.7.2",
+    "open": "11.0.4",
+    "webview-bun": "2.4.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/js-yaml": "4.0.9",
+    "@types/markdown-it": "13.0.7",
+    "typescript": "7.0.2"
+  }
+}

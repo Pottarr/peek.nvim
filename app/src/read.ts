@@ -1,20 +1,23 @@
-import type { Reader } from 'https://deno.land/std@0.217.0/io/types.ts';
+export async function* readChunks(stream: ReadableStream<Uint8Array>) {
+  const reader = stream.getReader();
+  let buf = new Uint8Array(0);
 
-async function read(reader: Reader, buffer: Uint8Array) {
-  let read = 0;
-  while (read < buffer.length) {
-    const r = await reader.read(buffer.subarray(read));
-    if (!r) throw new Error('EOF');
-    read += r;
+  async function take(n: number) {
+    while (buf.length < n) {
+      const { value, done } = await reader.read();
+      if (done) throw new Error('EOF');
+      const next = new Uint8Array(buf.length + value.length);
+      next.set(buf);
+      next.set(value, buf.length);
+      buf = next;
+    }
+    const out = buf.slice(0, n);
+    buf = buf.slice(n);
+    return out;
   }
-}
 
-export async function* readChunks(reader: Reader) {
   while (true) {
-    const len = new Uint8Array(4);
-    await read(reader, len);
-    const content = new Uint8Array(new DataView(len.buffer, 0).getUint32(0));
-    await read(reader, content);
-    yield content;
+    const len = new DataView((await take(4)).buffer).getUint32(0);
+    yield await take(len);
   }
 }
